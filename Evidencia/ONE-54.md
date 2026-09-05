@@ -1,0 +1,13 @@
+# ONE-54 — Agregar filtros por especialista y tipo de consulta
+
+- Sprint: Sprint 2 – Gestión de citas y privacidad
+- Tipo: Tarea
+- Responsable en Jira: Juan Mauricio Montoya Martínez
+
+La revisión muestra filtros por especialista y estado.
+
+## Archivos de origen
+
+- 01-calendar.ts.fragmento.txt · Front-End/src/app/components/calendar/calendar.ts · líneas 137–155 · revisión 8fabdcc
+
+Estas ramas contienen los archivos fuente completos correspondientes a las referencias anteriores.
