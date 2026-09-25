@@ -1,0 +1,460 @@
+<div class="exp-page">
+
+  <!-- BACK BUTTON + HEADER -->
+  <div class="exp-topbar">
+    <button class="exp-back" (click)="goBack()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      Mi Cuenta
+    </button>
+    <div class="exp-title">
+      <h1>Expediente Clínico</h1>
+      <p>Información médica personal y privada</p>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  @if (loading) {
+    <div class="exp-loading">
+      <div class="exp-spinner"></div>
+      <p>Cargando expediente...</p>
+    </div>
+  } @else {
+
+    <!-- TABS -->
+    <div class="exp-tabs">
+      <button class="exp-tab" [class.active]="activeTab === 'datos'" (click)="setTab('datos')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Datos Personales
+      </button>
+      <button class="exp-tab" [class.active]="activeTab === 'medico'" (click)="setTab('medico')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Antecedentes Médicos
+      </button>
+      <button class="exp-tab" [class.active]="activeTab === 'evoluciones'" (click)="setTab('evoluciones')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        Notas de Evolución
+      </button>
+    </div>
+
+    <!-- TAB: DATOS PERSONALES (CDONE-48) -->
+    @if (activeTab === 'datos') {
+      <section class="exp-card">
+        <div class="exp-card-header">
+          <h2>Datos Personales</h2>
+          @if (!editingDatos) {
+            <button class="exp-btn-edit" (click)="startEditDatos()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Editar
+            </button>
+          }
+        </div>
+
+        @if (!patientDetails && !editingDatos) {
+          <p class="exp-empty">No tienes datos personales registrados aún.</p>
+        }
+
+        @if (!editingDatos && patientDetails) {
+          <div class="exp-grid">
+            <div class="exp-field">
+              <label>Nombre Completo</label>
+              <span>{{ patientDetails.nombre }} {{ patientDetails.apep }} {{ patientDetails.apem }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Fecha de Nacimiento</label>
+              <span>{{ patientDetails.nacimiento | date:'dd MMM yyyy':'UTC' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Género</label>
+              <span>{{ patientDetails.genero || '—' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Estado Civil</label>
+              <span>{{ patientDetails.edoCivil || '—' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Teléfono Celular</label>
+              <span>{{ patientDetails.numcel || '—' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Teléfono Casa</label>
+              <span>{{ patientDetails.telCasa || '—' }}</span>
+            </div>
+            <div class="exp-field exp-field--full">
+              <label>Dirección</label>
+              <span>{{ patientDetails.direccion || '—' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>C.P.</label>
+              <span>{{ patientDetails.cp || '—' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Escolaridad</label>
+              <span>{{ patientDetails.escolaridad || '—' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Estatura</label>
+              <span>{{ patientDetails.estatura ? patientDetails.estatura + ' cm' : '—' }}</span>
+            </div>
+            <div class="exp-field">
+              <label>Peso</label>
+              <span>{{ patientDetails.peso ? patientDetails.peso + ' kg' : '—' }}</span>
+            </div>
+          </div>
+        }
+
+        <!-- FORMULARIO REACTIVO DE EDICIÓN (CDONE-48) -->
+        @if (editingDatos) {
+          <form class="exp-form" [formGroup]="datosForm" (ngSubmit)="saveDatos()">
+            <div class="exp-form-grid">
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'nombre')">
+                <label>Nombre *</label>
+                <input type="text" formControlName="nombre" placeholder="Nombre(s)" />
+                @if (isInvalidField(datosForm, 'nombre')) {
+                  <span class="exp-error-msg">Ingresa un nombre válido (mín. 2 letras)</span>
+                }
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'apep')">
+                <label>Apellido Paterno *</label>
+                <input type="text" formControlName="apep" placeholder="Primer apellido" />
+                @if (isInvalidField(datosForm, 'apep')) {
+                  <span class="exp-error-msg">Ingresa el apellido paterno</span>
+                }
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'apem')">
+                <label>Apellido Materno *</label>
+                <input type="text" formControlName="apem" placeholder="Segundo apellido" />
+                @if (isInvalidField(datosForm, 'apem')) {
+                  <span class="exp-error-msg">Ingresa el apellido materno</span>
+                }
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'nacimiento')">
+                <label>Fecha de Nacimiento *</label>
+                <input type="date" formControlName="nacimiento" />
+                @if (isInvalidField(datosForm, 'nacimiento')) {
+                  <span class="exp-error-msg">Fecha de nacimiento requerida</span>
+                }
+              </div>
+              <div class="exp-form-field">
+                <label>Género *</label>
+                <select formControlName="genero">
+                  <option value="Masculino">Masculino</option>
+                  <option value="Femenino">Femenino</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+              <div class="exp-form-field">
+                <label>Estado Civil *</label>
+                <select formControlName="edoCivil">
+                  <option value="Soltero(a)">Soltero(a)</option>
+                  <option value="Casado(a)">Casado(a)</option>
+                  <option value="Divorciado(a)">Divorciado(a)</option>
+                  <option value="Viudo(a)">Viudo(a)</option>
+                  <option value="Unión libre">Unión libre</option>
+                </select>
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'numcel')">
+                <label>Teléfono Celular (10 dígitos) *</label>
+                <input type="tel" formControlName="numcel" placeholder="10 dígitos numéricos" />
+                @if (isInvalidField(datosForm, 'numcel')) {
+                  <span class="exp-error-msg">Debe contener exactamente 10 dígitos numéricos</span>
+                }
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'telCasa')">
+                <label>Teléfono Casa (Opcional)</label>
+                <input type="tel" formControlName="telCasa" placeholder="10 dígitos si aplica" />
+                @if (isInvalidField(datosForm, 'telCasa')) {
+                  <span class="exp-error-msg">Debe contener 10 dígitos si se especifica</span>
+                }
+              </div>
+              <div class="exp-form-field exp-form-field--full" [class.has-error]="isInvalidField(datosForm, 'direccion')">
+                <label>Dirección Completa *</label>
+                <input type="text" formControlName="direccion" placeholder="Calle, número, colonia, municipio" />
+                @if (isInvalidField(datosForm, 'direccion')) {
+                  <span class="exp-error-msg">La dirección es requerida</span>
+                }
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'cp')">
+                <label>C.P. (5 dígitos) *</label>
+                <input type="text" formControlName="cp" placeholder="Código Postal (5 dígitos)" />
+                @if (isInvalidField(datosForm, 'cp')) {
+                  <span class="exp-error-msg">Ingresa un C.P. válido de 5 dígitos</span>
+                }
+              </div>
+              <div class="exp-form-field">
+                <label>Escolaridad *</label>
+                <select formControlName="escolaridad">
+                  <option value="Básica">Básica</option>
+                  <option value="Media Superior">Media Superior</option>
+                  <option value="Superior">Superior</option>
+                  <option value="Posgrado">Posgrado</option>
+                </select>
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'estatura')">
+                <label>Estatura (cm) *</label>
+                <input type="number" formControlName="estatura" placeholder="Ej. 170" />
+                @if (isInvalidField(datosForm, 'estatura')) {
+                  <span class="exp-error-msg">Estatura requerida (ej. 170 cm)</span>
+                }
+              </div>
+              <div class="exp-form-field" [class.has-error]="isInvalidField(datosForm, 'peso')">
+                <label>Peso (kg) *</label>
+                <input type="number" formControlName="peso" placeholder="Ej. 70" />
+                @if (isInvalidField(datosForm, 'peso')) {
+                  <span class="exp-error-msg">Peso requerido (ej. 70 kg)</span>
+                }
+              </div>
+            </div>
+            <div class="exp-form-actions">
+              <button type="button" class="exp-btn-cancel" (click)="cancelEditDatos()">Cancelar</button>
+              <button type="submit" class="exp-btn-save" [disabled]="savingDatos">
+                {{ savingDatos ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+    }
+
+    <!-- TAB: ANTECEDENTES MÉDICOS (CDONE-48) -->
+    @if (activeTab === 'medico') {
+      <section class="exp-card">
+        <div class="exp-card-header">
+          <h2>Antecedentes Médicos</h2>
+          @if (!editingMedico) {
+            <button class="exp-btn-edit" (click)="startEditMedico()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Editar
+            </button>
+          }
+        </div>
+
+        @if (!medicalHistory && !editingMedico) {
+          <p class="exp-empty">No tienes antecedentes médicos registrados.</p>
+        }
+
+        @if (!editingMedico && medicalHistory) {
+          <div class="exp-medico-view">
+            <div class="exp-grid">
+              <div class="exp-field">
+                <label>Estado de Salud General</label>
+                <span>{{ medicalHistory.salud }}</span>
+              </div>
+              <div class="exp-field">
+                <label>Padecimiento Principal</label>
+                <span>{{ medicalHistory.padecimiento || 'Ninguno' }}</span>
+              </div>
+              <div class="exp-field">
+                <label>Presión Arterial</label>
+                <span>{{ medicalHistory.presionArterial }}</span>
+              </div>
+            </div>
+
+            <div class="exp-conditions">
+              <h3>Condiciones</h3>
+              <div class="exp-tags">
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.diabetes" [class.exp-tag--no]="!medicalHistory.diabetes">
+                  Diabetes {{ medicalHistory.diabetes ? '✓' : '✗' }}
+                </span>
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.enfermedadesCardiovasculares" [class.exp-tag--no]="!medicalHistory.enfermedadesCardiovasculares">
+                  Enf. Cardiovascular {{ medicalHistory.enfermedadesCardiovasculares ? '✓' : '✗' }}
+                </span>
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.artritis" [class.exp-tag--no]="!medicalHistory.artritis">
+                  Artritis {{ medicalHistory.artritis ? '✓' : '✗' }}
+                </span>
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.gastritis" [class.exp-tag--no]="!medicalHistory.gastritis">
+                  Gastritis {{ medicalHistory.gastritis ? '✓' : '✗' }}
+                </span>
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.hepatitis" [class.exp-tag--no]="!medicalHistory.hepatitis">
+                  Hepatitis {{ medicalHistory.hepatitis ? '✓' : '✗' }}
+                </span>
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.vih" [class.exp-tag--no]="!medicalHistory.vih">
+                  VIH {{ medicalHistory.vih ? '✓' : '✗' }}
+                </span>
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.fiebreReumatica" [class.exp-tag--no]="!medicalHistory.fiebreReumatica">
+                  Fiebre Reumática {{ medicalHistory.fiebreReumatica ? '✓' : '✗' }}
+                </span>
+                <span class="exp-tag" [class.exp-tag--yes]="medicalHistory.mareos" [class.exp-tag--no]="!medicalHistory.mareos">
+                  Mareos frecuentes {{ medicalHistory.mareos ? '✓' : '✗' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="exp-grid exp-grid--mt">
+              @if (medicalHistory.alergicoMedicamento && medicalHistory.alergicoMedicamento !== 'no') {
+                <div class="exp-field exp-field--alert">
+                  <label>⚠️ Alergias a Medicamentos</label>
+                  <span>{{ medicalHistory.alergicoMedicamento }}</span>
+                </div>
+              }
+              @if (medicalHistory.tratamiendoMedicoActual && medicalHistory.tratamiendoMedicoActual !== 'no') {
+                <div class="exp-field">
+                  <label>Tratamiento Médico Actual</label>
+                  <span>{{ medicalHistory.tratamiendoMedicoActual }}</span>
+                </div>
+              }
+              @if (medicalHistory.tomandoMedicamento && medicalHistory.tomandoMedicamento !== 'no') {
+                <div class="exp-field">
+                  <label>Medicamento Actual</label>
+                  <span>{{ medicalHistory.tomandoMedicamento }}</span>
+                </div>
+              }
+              @if (medicalHistory.enfermedadNoMencionada) {
+                <div class="exp-field exp-field--full">
+                  <label>Otras condiciones</label>
+                  <span>{{ medicalHistory.enfermedadNoMencionada }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- FORMULARIO REACTIVO EDICIÓN MÉDICO (CDONE-48) -->
+        @if (editingMedico) {
+          <form class="exp-form" [formGroup]="medicoForm" (ngSubmit)="saveMedico()">
+            <div class="exp-form-grid">
+              <div class="exp-form-field">
+                <label>Estado de Salud General *</label>
+                <select formControlName="salud">
+                  <option value="buena">Buena</option>
+                  <option value="regular">Regular</option>
+                  <option value="mala">Mala</option>
+                </select>
+              </div>
+              <div class="exp-form-field">
+                <label>Padecimiento Principal</label>
+                <input type="text" formControlName="padecimiento" placeholder="Ninguno / Diagnóstico" />
+              </div>
+              <div class="exp-form-field">
+                <label>Presión Arterial *</label>
+                <select formControlName="presionArterial">
+                  <option value="Normal">Normal</option>
+                  <option value="Alta">Alta</option>
+                  <option value="Baja">Baja</option>
+                </select>
+              </div>
+              <div class="exp-form-field exp-form-field--full">
+                <label>Alergias a medicamentos</label>
+                <input type="text" formControlName="alergicoMedicamento" placeholder="Escribir 'no' si ninguna" />
+              </div>
+              <div class="exp-form-field exp-form-field--full">
+                <label>Tratamiento médico actual</label>
+                <input type="text" formControlName="tratamiendoMedicoActual" placeholder="Escribir 'no' si ninguno" />
+              </div>
+              <div class="exp-form-field exp-form-field--full">
+                <label>Medicamento(s) actuales</label>
+                <input type="text" formControlName="tomandoMedicamento" placeholder="Escribir 'no' si ninguno" />
+              </div>
+              <div class="exp-form-field exp-form-field--full">
+                <label>Otras condiciones no mencionadas</label>
+                <textarea formControlName="enfermedadNoMencionada" rows="2" placeholder="Describir si aplica"></textarea>
+              </div>
+
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="diabetes" />
+                  Diabetes
+                </label>
+              </div>
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="enfermedadesCardiovasculares" />
+                  Enfermedades Cardiovasculares
+                </label>
+              </div>
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="artritis" />
+                  Artritis
+                </label>
+              </div>
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="gastritis" />
+                  Gastritis
+                </label>
+              </div>
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="hepatitis" />
+                  Hepatitis
+                </label>
+              </div>
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="vih" />
+                  VIH
+                </label>
+              </div>
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="fiebreReumatica" />
+                  Fiebre Reumática
+                </label>
+              </div>
+              <div class="exp-form-field">
+                <label class="exp-checkbox-label">
+                  <input type="checkbox" formControlName="mareos" />
+                  Mareos frecuentes
+                </label>
+              </div>
+            </div>
+            <div class="exp-form-actions">
+              <button type="button" class="exp-btn-cancel" (click)="cancelEditMedico()">Cancelar</button>
+              <button type="submit" class="exp-btn-save" [disabled]="savingMedico">
+                {{ savingMedico ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+    }
+
+    <!-- TAB: NOTAS DE EVOLUCIÓN (CDONE-49) -->
+    @if (activeTab === 'evoluciones') {
+      <section class="exp-card">
+        <div class="exp-card-header">
+          <h2>Notas de Evolución</h2>
+          <span class="exp-badge">{{ evoluciones.length }} registros</span>
+        </div>
+
+        @if (loadingEvoluciones) {
+          <p class="exp-empty">Cargando notas...</p>
+        } @else if (evoluciones.length === 0) {
+          <div class="exp-empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <p>Aún no tienes notas de evolución registradas.</p>
+            <small>Aparecerán aquí después de cada consulta completada por tu especialista.</small>
+          </div>
+        } @else {
+          <div class="exp-timeline">
+            @for (nota of evoluciones; track nota._id) {
+              <div class="exp-timeline-item">
+                <div class="exp-timeline-dot"></div>
+                <div class="exp-timeline-content">
+                  <div class="exp-timeline-header">
+                    <span class="exp-timeline-date">{{ nota.fecha | date:'dd MMM yyyy':'UTC' }}</span>
+                    <span class="exp-timeline-doc">{{ nota.dentista }}</span>
+                  </div>
+                  @if (nota.procedimientos && nota.procedimientos.length > 0) {
+                    <div class="exp-tags exp-tags--small">
+                      @for (p of nota.procedimientos; track p) {
+                        <span class="exp-tag exp-tag--proc">{{ p }}</span>
+                      }
+                    </div>
+                  }
+                  <p class="exp-timeline-desc">{{ nota.descripcion }}</p>
+                  @if (nota.indicaciones) {
+                    <p class="exp-timeline-indic"><strong>Indicaciones:</strong> {{ nota.indicaciones }}</p>
+                  }
+                  @if (nota.costo) {
+                    <p class="exp-timeline-costo">Costo: ${{ nota.costo | number:'1.2-2' }} MXN</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+</div>
