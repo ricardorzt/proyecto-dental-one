@@ -1,0 +1,351 @@
+<div class="body-calendar">
+
+    @let currentUser = this.userService.userLogged();
+
+    <div class="bd-left">
+        <div class="month-left">
+            <h1 [innerHTML]="currentMonthCal?.monthString"></h1>
+        </div>
+
+        <div class="calendar-left">
+            @for (day of this.calendarService.getDaysOfWeek() ; track day) {
+            <div class="days-string" [innerHTML]="day"></div>
+            }
+
+            @for (dayObject of currentMonthCal?.daysInMonth; track $index) {
+            <div [innerHTML]="dayObject.dayNumber" [ngClass]="{
+             'current-days-number': dayObject.isToday,
+             'days-number': !dayObject.isToday,
+             'weekend-color': dayObject.isWeekend,
+             'has-appointment': (dayObject.appointments && dayObject.appointments.length > 0),
+             'is-selected': this.calendarService.selectedDay === +dayObject.dayNumber
+                }" (click)="this.selectDay(dayObject)">
+
+                @if (dayObject.appointments && dayObject.appointments.length > 0) {
+                <span class="appointment-dot"></span>
+                }
+            </div>
+            }
+        </div>
+
+        <div class="reminders-left">
+            <div class="calendar-list-container">
+                
+                <!-- RESUMEN SEMANAL -->
+                <div class="event-module">
+                    <h2 class="module-header">
+                        <span class="icon-calendar">🗓️</span>
+                        Semana ({{periodSelected?.startDay}} - {{periodSelected?.endDay}} {{currentMonthCal?.monthString | slice:0:3}})
+                    </h2>
+                    @if (currentAppointments && currentAppointments.length === 0) {
+                        <p class="no-events">No hay citas esta semana.</p>
+                    } @else if (currentAppointments) {
+                        <div class="event-list-scroll">
+                            @for (appt of currentAppointments; track appt.dateTime) {
+                            <div class="event-item">
+                                <div class="event-tt">
+                                    <span class="dot" [ngClass]="getStatusColor(appt.status)"></span>
+                                    <div class="event-detail">
+                                        <span class="event-time">{{ formatFullDateTime(appt.dateTime) }}</span>
+                                        @if (appt.patientName && appt.patientName !== 'Ocupado') {
+                                        <span class="event-patient">{{ appt.patientName }}</span>
+                                        }
+                                        @if (appt.reason) {
+                                        <span class="event-reason">{{ appt.reason }}</span>
+                                        }
+                                        @if (appt.providerName) {
+                                        <span class="event-provider">{{ appt.providerName }}</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- RESUMEN MENSUAL -->
+                <div class="event-module" style="margin-top: 20px;">
+                    <h2 class="module-header">
+                        <span class="icon-calendar">📅</span>
+                        Mes ({{currentMonthCal?.monthString}} {{currentMonthCal?.yearString}})
+                    </h2>
+                    @if (currentMonthAppointments && currentMonthAppointments.length === 0) {
+                        <p class="no-events">No hay citas este mes.</p>
+                    } @else if (currentMonthAppointments) {
+                        <div class="event-list-scroll">
+                            @for (appt of currentMonthAppointments; track appt.dateTime) {
+                            <div class="event-item">
+                                <div class="event-tt">
+                                    <span class="dot" [ngClass]="getStatusColor(appt.status)"></span>
+                                    <div class="event-detail">
+                                        <span class="event-time">{{ formatFullDateTime(appt.dateTime) }}</span>
+                                        @if (appt.patientName && appt.patientName !== 'Ocupado') {
+                                        <span class="event-patient">{{ appt.patientName }}</span>
+                                        }
+                                        @if (appt.reason) {
+                                        <span class="event-reason">{{ appt.reason }}</span>
+                                        }
+                                        @if (appt.providerName) {
+                                        <span class="event-provider">{{ appt.providerName }}</span>
+                                        }
+                                        @if (!isAdmin && appt._id && (appt.status === 'Confirmed' || appt.status === 'Completed')
+                                          && (appt.paymentMode === 'full' || appt.paymentMode === 'partial') && (appt.amountExpected ?? 0) > 0) {
+                                          <a [routerLink]="['/solicitar-factura', appt._id]">Solicitar factura</a>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="bd-right">
+
+        <div class="header-right">
+            <button (click)="changeMonth(false)" class="nav-button-main ripple">
+                <i class="arrow left"></i>
+            </button>
+
+            <div class="header-info">
+                <h1>{{currentMonthCal?.monthString}}</h1>
+                <p class="subtitle-week">
+                    @if (periodSelected) {
+                    {{periodSelected.startDay}} - {{periodSelected.endDay}}
+                    } @else {
+                    Cargando semana...
+                    }
+                </p>
+            </div>
+
+            <button (click)="changeMonth(true)" class="nav-button-main ripple">
+                <i class="arrow right"></i>
+            </button>
+        </div>
+
+        @if (currentUser?.isAdmin) {
+        <div class="admin-toolbar">
+            <button type="button" class="btn-block-range" (click)="openBlockRangeModal()">
+                🔒 Bloquear / desbloquear rango de horas
+            </button>
+            <div class="toolbar-filters">
+                <div class="filter-group">
+                    <label for="doctorFilter">Especialista</label>
+                    <select id="doctorFilter" [(ngModel)]="filterDoctor" (change)="applyFilters()">
+                        <option value="">Todos</option>
+                        <option value="Dra. Lopez">Dra. Lopez</option>
+                        <option value="Dr. Juan">Dr. Juan</option>
+                        <option value="Dra. Martinez">Dra. Martinez</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="statusFilter">Estado</label>
+                    <select id="statusFilter" [(ngModel)]="filterStatus" (change)="applyFilters()">
+                        <option value="">Todos</option>
+                        <option value="Scheduled">Programada</option>
+                        <option value="Confirmed">Confirmada</option>
+                        <option value="Completed">Completada</option>
+                        <option value="Canceled">Cancelada</option>
+                    </select>
+                </div>
+            </div>
+            <div class="toolbar-exports">
+                <button type="button" class="btn-export btn-excel" (click)="exportToExcel()">
+                    📊 Excel
+                </button>
+                <button type="button" class="btn-export btn-pdf" (click)="exportToPDF()">
+                    📄 PDF
+                </button>
+            </div>
+        </div>
+        }
+
+        @if(currentUser) {
+        <div class="calendar-wrapper">
+            <div class="calendar-right">
+                <table>
+                    <thead>
+                        <tr class="header">
+                            <th class="th-head th-time-col sticky-col">Hora</th>
+
+                            @for (daySt of this.calendarService.getFullDaysOfWeek(); track $index) {
+                            <th class="th-head" [innerHTML]="daySt"></th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for ( hour of hours; track $index) {
+                        @let indHour = $index;
+
+                        <tr>
+                            <th class="hour-cl th-h sticky-col" [innerHTML]="hour"></th>
+
+                            @for (daySt of this.calendarService.getFullDaysOfWeek(); track $index) {
+                            @let indDay = $index;
+                            @let appointment = appointmentsMap[indHour][indDay];
+                            @let blocked = isBlocked(hour, indDay);
+
+                            <td class="th-body" [ngClass]="appointment ? getStatusColor(appointment.status) : (blocked ? 'blocked-cell' : '')">
+
+                                @if (appointment) {
+                                    @if (currentUser?.isAdmin) {
+                                    <button type="button" class="cell-content cell-clickable"
+                                        (click)="openProcedureModal(appointment)"
+                                        title="Ver detalle / procedimiento / cancelar">
+                                        <span class="event-name">{{ appointment.patientName }}</span>
+                                        <span class="cell-status">{{ statusLabel(appointment.status) }}</span>
+                                    </button>
+                                    } @else {
+                                    <div class="cell-content">
+                                        <span class="event-name">{{ appointment.patientName }}</span>
+                                    </div>
+                                    }
+                                }
+                                @else if (blocked) {
+                                    @if (currentUser?.isAdmin) {
+                                    <button type="button" class="cell-blocked-btn" (click)="toggleBlockSlot(hour, indDay)"
+                                        title="Hora bloqueada — clic para desbloquear">
+                                        <span>🔒 Bloqueada</span>
+                                    </button>
+                                    } @else {
+                                    <div class="cell-content cell-unavailable">
+                                        <span>No disponible</span>
+                                    </div>
+                                    }
+                                }
+                                @else {
+                                    @if (currentUser?.isAdmin) {
+                                    <button type="button" class="btn-block" (click)="toggleBlockSlot(hour, indDay)"
+                                        title="Bloquear esta hora">
+                                        <span>Bloquear</span>
+                                    </button>
+                                    } @else {
+                                        @if (isPastOrWeekend(indDay)) {
+                                        <!-- Día pasado o fin de semana: celda vacía sin botón -->
+                                        <div class="cell-content cell-unavailable">
+                                            <span class="cell-blocked-text">—</span>
+                                        </div>
+                                        } @else {
+                                        <button class="btn-schedule"
+                                            (click)="scheduleAppointment(hour, getDayObjectForColumn(indDay))">
+                                            <span>+</span>
+                                        </button>
+                                        }
+                                    }
+                                }
+                            </td>
+                            }
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        } @else {
+        <p class="bd-right-message">Por favor, inicie sesión.</p>
+        }
+    </div>
+
+    <!-- ===== MODAL: REGISTRAR PROCEDIMIENTO ===== -->
+    @if (showProcedureModal && selectedAppointment) {
+    <div class="proc-modal-overlay" (click)="closeProcedureModal()"></div>
+    <div class="proc-modal" role="dialog" aria-modal="true">
+        <div class="proc-modal-header">
+            <div>
+                <h2>Registrar procedimiento</h2>
+                <p class="proc-modal-sub">
+                    <strong>{{ selectedAppointment.patientName }}</strong>
+                    · {{ formatFullDateTime(selectedAppointment.dateTime) }}
+                </p>
+                <p class="proc-modal-status">
+                    Estado: <strong>{{ statusLabel(selectedAppointment.status) }}</strong>
+                </p>
+                @if (selectedAppointment.reason) {
+                <p class="proc-modal-reason">Motivo de la cita: {{ selectedAppointment.reason }}</p>
+                }
+                @if (isCancellable(selectedAppointment.status)) {
+                <button type="button" class="proc-cancel-appt" (click)="cancelSelectedAppointment()">
+                    Cancelar esta cita (no pagada)
+                </button>
+                }
+            </div>
+            <button type="button" class="proc-modal-close" (click)="closeProcedureModal()" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div class="proc-modal-body">
+            <form class="proc-form" (ngSubmit)="saveProcedure()">
+                <div class="proc-row">
+                    <div class="proc-field">
+                        <label for="proc-fecha">Fecha</label>
+                        <input id="proc-fecha" name="proc-fecha" type="date" [(ngModel)]="procForm.fecha">
+                    </div>
+                    <div class="proc-field">
+                        <label for="proc-dentista">Dentista</label>
+                        <input id="proc-dentista" name="proc-dentista" type="text" [(ngModel)]="procForm.dentista"
+                            placeholder="Ej. Dra. López" required>
+                    </div>
+                </div>
+
+                <div class="proc-field">
+                    <label for="proc-procs">Procedimientos realizados</label>
+                    <input id="proc-procs" name="proc-procs" type="text" [(ngModel)]="procForm.procedimientos"
+                        placeholder="Separa con comas. Ej: Limpieza, Resina">
+                    <small>Separa cada procedimiento con una coma.</small>
+                </div>
+
+                <div class="proc-field">
+                    <label for="proc-desc">Descripción de lo realizado</label>
+                    <textarea id="proc-desc" name="proc-desc" rows="3" [(ngModel)]="procForm.descripcion"
+                        placeholder="Describe el tratamiento realizado en la cita..." required></textarea>
+                </div>
+
+                <div class="proc-field">
+                    <label for="proc-indic">Indicaciones <span class="proc-opt">(opcional)</span></label>
+                    <textarea id="proc-indic" name="proc-indic" rows="2" [(ngModel)]="procForm.indicaciones"
+                        placeholder="Recomendaciones, cuidados, próxima cita..."></textarea>
+                </div>
+
+                <div class="proc-field proc-field-costo">
+                    <label for="proc-costo">Costo <span class="proc-opt">(opcional)</span></label>
+                    <input id="proc-costo" name="proc-costo" type="number" min="0" step="0.01" [(ngModel)]="procForm.costo"
+                        placeholder="0.00">
+                </div>
+
+                <div class="proc-actions">
+                    <button type="button" class="proc-btn-cancel" (click)="closeProcedureModal()">Cancelar</button>
+                    <button type="submit" class="proc-btn-save" [disabled]="savingProcedure">
+                        {{ savingProcedure ? 'Guardando...' : 'Guardar procedimiento' }}
+                    </button>
+                </div>
+            </form>
+
+            <!-- Historial del paciente -->
+            <div class="proc-history">
+                <h3>Historial del paciente</h3>
+                @if (loadingHistory) {
+                <p class="proc-history-msg">Cargando historial...</p>
+                } @else if (patientHistory.length === 0) {
+                <p class="proc-history-msg">Sin procedimientos previos.</p>
+                } @else {
+                <div class="proc-history-list">
+                    @for (proc of patientHistory; track proc._id) {
+                    <article class="proc-history-card">
+                        <div class="proc-history-head">
+                            <span class="proc-history-date">{{ proc.fecha | date:'dd MMM yyyy':'UTC' }}</span>
+                            <span class="proc-history-dentist">{{ proc.dentista }}</span>
+                        </div>
+                        <p class="proc-history-desc">{{ proc.descripcion }}</p>
+                    </article>
+                    }
+                </div>
+                }
+            </div>
+        </div>
+    </div>
+    }
+</div>
